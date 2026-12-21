@@ -187,7 +187,7 @@
                 <filter string="Updated" name="recon_updated" domain="[('reconciliation_status','=','updated')]"/>
                 <filter string="Review" name="recon_review" domain="[('reconciliation_status','=','review')]"/>
                 <filter string="Data Bank" name="recon_bank" domain="[('reconciliation_status','=','bank_data')]"/>
-                <group expand="0" string="Group By">
+                <group>
                     <filter string="Assigned User" name="group_user" context="{'group_by':'user_id'}"/>
                     <filter string="Branch" name="group_branch" context="{'group_by':'branch'}"/>
                     <filter string="Payment Method" name="group_payment_method" context="{'group_by':'payment_method_id'}"/>

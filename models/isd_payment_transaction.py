@@ -263,9 +263,10 @@ class IsdPaymentTransaction(models.Model):
         string='Created On', compute='_compute_create_date_local',
         search='_search_create_date_local')
 
-    _sql_constraints = [
-        ('transaction_id_unique', 'unique(transaction_id)', 'Transaction ID must be unique!'),
-    ]
+    _transaction_id_unique = models.Constraint(
+        'unique(transaction_id)',
+        'Transaction ID must be unique!',
+    )
 
     @api.depends('create_date')
     def _compute_create_date_local(self):
@@ -282,6 +283,11 @@ class IsdPaymentTransaction(models.Model):
             return fields.Datetime.to_string(
                 tz.localize(naive).astimezone(pytz.utc).replace(tzinfo=None))
 
+        # Odoo 19 hands '=' over as 'in' with a set of days
+        if operator == 'in':
+            windows = [['&'] + self._search_create_date_local('=', day) for day in value]
+            return ['|'] * (len(windows) - 1) + [term for window in windows for term in window] \
+                if windows else [('id', '=', False)]
         day = fields.Date.to_date(value)
         if operator == '=':
             return [('create_date', '>=', boundary(day)),

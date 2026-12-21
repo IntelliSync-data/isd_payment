@@ -1164,7 +1164,7 @@ class IsdPaymentController(http.Controller):
     # API Endpoint 1: Create Payment
     # ==========================================
 
-    @http.route('/api/payment/<int:method_id>/create', type='json', auth='public', methods=['POST'], csrf=False)
+    @http.route('/api/payment/<int:method_id>/create', type='jsonrpc', auth='public', methods=['POST'], csrf=False)
     def create_payment(self, method_id, amount=None, description='', branch='',
                        amount_currency=None, **kwargs):
         """
@@ -1454,7 +1454,7 @@ class IsdPaymentController(http.Controller):
     # API Endpoint 2: Confirm Payment
     # ==========================================
 
-    @http.route('/api/payment/<int:method_id>/confirm', type='json', auth='public', methods=['POST'], csrf=False)
+    @http.route('/api/payment/<int:method_id>/confirm', type='jsonrpc', auth='public', methods=['POST'], csrf=False)
     def confirm_payment(self, method_id, transaction_id=None, amount=None, **kwargs):
         """
         Confirm payment by checking SePay API
@@ -1815,7 +1815,7 @@ class IsdPaymentController(http.Controller):
     # API Endpoint 3: Get Transaction Status
     # ==========================================
 
-    @http.route('/api/payment/<int:method_id>/transaction/<string:transaction_id>', type='json', auth='public', methods=['GET'], csrf=False)
+    @http.route('/api/payment/<int:method_id>/transaction/<string:transaction_id>', type='jsonrpc', auth='public', methods=['GET'], csrf=False)
     def get_transaction(self, method_id, transaction_id, **kwargs):
         """
         Get transaction status
@@ -1880,7 +1880,7 @@ class IsdPaymentController(http.Controller):
     # API Endpoint 4: List Transactions
     # ==========================================
 
-    @http.route('/api/payment/<int:method_id>/transactions', type='json', auth='public', methods=['GET'], csrf=False)
+    @http.route('/api/payment/<int:method_id>/transactions', type='jsonrpc', auth='public', methods=['GET'], csrf=False)
     def list_transactions(self, method_id, **kwargs):
         """
         List transactions with pagination

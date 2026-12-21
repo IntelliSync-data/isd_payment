@@ -321,7 +321,7 @@
                 <filter string="ACB Pay" name="acbpay" domain="[('payment_provider','=','acbpay')]"/>
                 <filter string="VNPay" name="vnpay" domain="[('payment_provider','=','vnpay')]"/>
                 <filter string="Cash" name="cash" domain="[('payment_provider','=','cash')]"/>
-                <group expand="0" string="Group By">
+                <group>
                     <filter string="Provider" name="group_provider" context="{'group_by':'payment_provider'}"/>
                     <filter string="Environment" name="group_environment" context="{'group_by':'environment'}"/>
                     <filter string="Company" name="group_company" context="{'group_by':'company_id'}" groups="base.group_multi_company"/>
