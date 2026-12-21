@@ -283,11 +283,12 @@ class IsdPaymentTransaction(models.Model):
             return fields.Datetime.to_string(
                 tz.localize(naive).astimezone(pytz.utc).replace(tzinfo=None))
 
-        # Odoo 19 hands '=' over as 'in' with a set of days
-        if operator == 'in':
+        # Odoo 19 hands '=' / '!=' over as 'in' / 'not in' with a set of days
+        if operator in ('in', 'not in'):
             windows = [['&'] + self._search_create_date_local('=', day) for day in value]
-            return ['|'] * (len(windows) - 1) + [term for window in windows for term in window] \
+            domain = ['|'] * (len(windows) - 1) + [term for window in windows for term in window] \
                 if windows else [('id', '=', False)]
+            return domain if operator == 'in' else ['!'] + domain
         day = fields.Date.to_date(value)
         if operator == '=':
             return [('create_date', '>=', boundary(day)),
