@@ -1,0 +1,93 @@
+name: Update isd_payment usaprogram
+
+on:
+  push:
+    branches:
+      - usaprogram
+
+env:
+  REPO: isd_payment
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy isd_payment to Server
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.USAPROGRAM_HOST }}
+          username: ${{ secrets.USAPROGRAM_USERNAME }}
+          key: ${{ secrets.USAPROGRAM_SSH_KEY }}
+          envs: REPO
+          script_stop: true
+          script: |
+            set -e
+            # Clone if not exists, otherwise update (public repo: https, no GitHub key on the server)
+            if [ ! -d ~/addons-system/$REPO/.git ]; then
+              git clone --branch usaprogram https://github.com/IntelliSync-data/$REPO.git ~/addons-system/$REPO
+            else
+              cd ~/addons-system/$REPO
+              git fetch origin && git reset --hard origin/usaprogram
+            fi
+
+            # Sync into custom-addons (owned by ubuntu, so no sudo needed)
+            mkdir -p ~/custom-addons/$REPO
+            rsync -a --delete --exclude='.git' --exclude='.github' \
+              --exclude='views/menu_items_override.xml.*' --exclude='__manifest__.py.*' \
+              ~/addons-system/$REPO/ ~/custom-addons/$REPO/
+
+            # A repo is either one module (manifest at its root) or a folder of modules
+            if [ -f ~/custom-addons/$REPO/__manifest__.py ]; then
+              ADDONS_DIR=$HOME/custom-addons
+            else
+              ADDONS_DIR=$HOME/custom-addons/$REPO
+            fi
+            # Make sure Odoo looks there
+            if ! grep -E "^addons_path *=" /odoo.conf | tr ',' '\n' | sed 's/^addons_path *= *//; s/ *$//' | grep -qx "$ADDONS_DIR"; then
+              # /odoo.conf is ubuntu's but / is not: edit through a temp file in $HOME
+              sed "s#^\(addons_path *=.*\)\$#\1,$ADDONS_DIR#" /odoo.conf > ~/odoo.conf.new
+              cat ~/odoo.conf.new > /odoo.conf && rm ~/odoo.conf.new
+              echo "Added $ADDONS_DIR to addons_path"
+            fi
+            grep "^addons_path" /odoo.conf
+
+      - name: Update isd_payment Modules
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.USAPROGRAM_HOST }}
+          username: ${{ secrets.USAPROGRAM_USERNAME }}
+          key: ${{ secrets.USAPROGRAM_SSH_KEY }}
+          envs: REPO
+          script: |
+            DB="${{ secrets.USAPROGRAM_DB_NAME }}"
+            cd /tmp
+            if [ -f ~/custom-addons/$REPO/__manifest__.py ]; then
+              MODULES=$REPO
+            else
+              MODULES=$(cd ~/custom-addons/$REPO && ls -d */ | tr -d '/' | while read m; do [ -f "$m/__manifest__.py" ] && echo "$m"; done | paste -sd, -)
+            fi
+            echo "Updating apps list..."
+            echo "env['ir.module.module'].update_list(); env.cr.commit()" | sudo -u ubuntu /odoo-venv/bin/python /odoo19/odoo-bin shell -c /odoo.conf -d "$DB" --no-http --logfile=
+            # -u only touches the modules that are installed; the others just show up in Apps
+            echo "Updating: $MODULES"
+            sudo -u ubuntu /odoo-venv/bin/python /odoo19/odoo-bin -c /odoo.conf -d "$DB" -u "$MODULES" --stop-after-init --no-http || \
+              echo "Update failed or modules not installed yet, continuing..."
+
+      - name: Restart and Verify Odoo
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.USAPROGRAM_HOST }}
+          username: ${{ secrets.USAPROGRAM_USERNAME }}
+          key: ${{ secrets.USAPROGRAM_SSH_KEY }}
+          script: |
+            sudo systemctl restart odoo
+            sleep 5
+            if sudo systemctl is-active --quiet odoo; then
+              echo "Odoo restarted successfully"
+            else
+              echo "Odoo failed to restart"
+              sudo systemctl status odoo --no-pager
+              sudo tail -n 50 /var/log/odoo/odoo.log
+              exit 1
+            fi
